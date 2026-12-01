@@ -42,7 +42,7 @@ const EMPTY_FORM: ProductForm = {
   image: "",
 };
 
-const API_URL = "http://localhost:8083";
+const API_URL = process.env.REACT_APP_API_URL;
 
 
 // Formata número como dinheiro: 10 -> "R$ 10,00"
