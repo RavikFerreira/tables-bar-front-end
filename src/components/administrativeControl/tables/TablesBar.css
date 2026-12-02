@@ -242,6 +242,7 @@
 }
 
 .modal-item-quantity,
+.modal-item-price-unit,
 .modal-item-price {
   color: #000000;
   white-space: nowrap;
@@ -361,16 +362,17 @@
   transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-/* Pagar: verde (mesmo tom do status "Livre") */
+/* Pagar: amarelo (mesmo tom da barra do painel) */
 .btn-pay {
-  background: #16b84e;
-  box-shadow: 0 4px 12px rgba(22, 184, 78, 0.35);
+  background: #e6d604;
+  color: #000000;
+  box-shadow: 0 4px 12px rgba(230, 214, 4, 0.35);
 }
 
 .btn-pay:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: #22c55e;
-  box-shadow: 0 6px 16px rgba(22, 184, 78, 0.5);
+  background: #f2e20a;
+  box-shadow: 0 6px 16px rgba(230, 214, 4, 0.5);
 }
 
 /* Liberar mesa: vermelho (mesmo tom do status "Ocupado") */
@@ -402,6 +404,17 @@
   opacity: 0.6;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+/* Pagar -> Pago: verde depois que o pagamento der certo */
+.btn-pay.btn-paid,
+.btn-pay.btn-paid:disabled {
+  background: #16b84e;
+  color: #ffffff;
+  opacity: 1; /* o :disabled normal deixa o botão apagado */
+  cursor: default;
+  transform: none;
+  box-shadow: 0 4px 12px rgba(22, 184, 78, 0.35);
 }
 
 /* Mesa livre */

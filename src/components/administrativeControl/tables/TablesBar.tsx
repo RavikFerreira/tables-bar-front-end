@@ -6,7 +6,6 @@ import { STATE } from "../../constants/state";
 interface Order {
   idOrder: string;
   account?: number | string;
-  // o back pode devolver um produto só ou uma lista deles
   products: Product | Product[];
 }
 
@@ -62,8 +61,13 @@ async function saveTables(form: PayloadForm) {
 }
 
 async function deleteTable(idTable: number) {
+  const token = localStorage.getItem("token");
   const response = await fetch(`${API_URL}/tables/delete/${idTable}`, {
     method: "DELETE",
+    headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    }
   });
   if (!response.ok) throw new Error("Erro ao excluir a mesa");
 }
@@ -137,10 +141,10 @@ function TablesBar() {
   const [savingTables, setSavingTables] = useState(false);
   const [formTables, setFormTables] = useState<PayloadForm>(EMPTY_FORM);
   const [selectedTable, setSelectedTable] = useState<Payload | null>(null);
-  // ação em andamento no modal (desabilita os botões enquanto roda)
   const [modalAction, setModalAction] = useState<ModalAction>(null);
+  // ids das mesas cuja conta foi paga com sucesso (o botão fica verde "Pago")
+  const [paidTables, setPaidTables] = useState<number[]>([]);
 
-  // Mantém o modal atualizado quando a lista de mesas é recarregada
   useEffect(() => {
     setSelectedTable((prev) =>
       prev
@@ -151,7 +155,6 @@ function TablesBar() {
     );
   }, [payloads]);
 
-  // Fecha o modal com a tecla Esc
   useEffect(() => {
     if (!selectedTable) return;
     const onKey = (e: KeyboardEvent) => {
@@ -174,7 +177,6 @@ function TablesBar() {
     }
   }
 
-  // Roda uma vez, quando a tela abre
   useEffect(() => {
     loadPayload();
   }, []);
@@ -229,8 +231,11 @@ function TablesBar() {
     setModalAction("pay");
     try {
       await payTable(payload.idTable);
+      // sucesso: o botão muda para verde "Pago"
+      setPaidTables((prev) =>
+        prev.includes(payload.idTable) ? prev : [...prev, payload.idTable]
+      );
       await loadPayload(); // recarrega; o modal continua aberto com os dados novos
-      alert(`Pagamento da mesa ${payload.idTable} registrado.`);
     } catch (err) {
       console.error(err);
       alert(err instanceof Error ? err.message : "Erro ao pagar a conta");
@@ -248,6 +253,7 @@ function TablesBar() {
     setModalAction("release");
     try {
       await releaseTable(payload.idTable);
+      setPaidTables((prev) => prev.filter((id) => id !== payload.idTable));
       setSelectedTable(null); // fecha o modal
       await loadPayload(); // recarrega: a mesa volta como LIVRE
     } catch (err) {
@@ -409,8 +415,12 @@ function TablesBar() {
                         Qtd: {quantity}
                       </span>
 
+                      <span className="modal-item-price-unit">
+                        Preço Unit: {formatBRL(price)}
+                      </span>
+
                       <span className="modal-item-price">
-                        Preço: {formatBRL(price)}
+                        Preço: {formatBRL(price * quantity)}
                       </span>
                     </li>
                   );
@@ -428,11 +438,20 @@ function TablesBar() {
                 <div className="modal-actions">
                   <button
                     type="button"
-                    className="btn btn-pay"
-                    disabled={modalAction !== null}
+                    className={`btn btn-pay ${
+                      paidTables.includes(selectedTable.idTable) ? "btn-paid" : ""
+                    }`}
+                    disabled={
+                      modalAction !== null ||
+                      paidTables.includes(selectedTable.idTable)
+                    }
                     onClick={() => handlePay(selectedTable)}
                   >
-                    {modalAction === "pay" ? "Pagando..." : "💳 Pagar"}
+                    {modalAction === "pay"
+                      ? "Pagando..."
+                      : paidTables.includes(selectedTable.idTable)
+                      ? "✅ Pago"
+                      : "💳 Pagar"}
                   </button>
 
                   <button

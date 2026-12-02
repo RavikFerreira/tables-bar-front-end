@@ -67,8 +67,13 @@ async function fetchProducts(): Promise<Product[]> {
 }
 
 async function deleteProduct(id: number) {
+  const token = localStorage.getItem("token");
   const response = await fetch(`${API_URL}/product/delete/${id}`, {
     method: "DELETE",
+    headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    }
   });
   if (!response.ok) throw new Error("Erro ao excluir produto");
 }
