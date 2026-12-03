@@ -1,0 +1,123 @@
+/* Página de perfil (classes com prefixo "profile-" para não conflitar com outras telas) */
+
+.profile-page {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 16px;
+  background: #f2f2f5;
+  font-family: system-ui, sans-serif;
+  color: #1f2937;
+}
+
+.profile-page * {
+  box-sizing: border-box;
+}
+
+.profile-card {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 28px;
+  background: #ffffff;
+  border-top: 6px solid #e6d604;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* Avatar com as iniciais */
+
+.profile-avatar {
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e6d604;
+  color: #000000;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+/* Informações */
+
+.profile-info {
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  background: #f2f2f5;
+  border-radius: 8px;
+}
+
+.profile-info-label {
+  font-weight: 700;
+}
+
+.profile-info-value {
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Botões */
+
+.profile-btn-back,
+.profile-btn-retry {
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.profile-btn-back {
+  background: #343638;
+  color: #ffffff;
+}
+
+.profile-btn-retry {
+  margin-top: 10px;
+  background: #e6d604;
+  color: #000000;
+}
+
+.profile-btn-back:hover,
+.profile-btn-retry:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+/* Mensagens */
+
+.profile-page-message {
+  width: 100%;
+  text-align: center;
+}
+
+.profile-page-error {
+  margin: 0;
+  color: #ef4444;
+}
