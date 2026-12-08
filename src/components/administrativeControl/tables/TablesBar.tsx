@@ -6,7 +6,6 @@ import { STATE } from "../../constants/state";
 interface Order {
   idOrder: string;
   account?: number | string;
-  // o back pode devolver um produto só ou uma lista deles
   products: Product | Product[];
 }
 
@@ -62,11 +61,42 @@ async function saveTables(form: PayloadForm) {
 }
 
 async function deleteTable(idTable: number) {
+  const token = localStorage.getItem("token");
   const response = await fetch(`${API_URL}/tables/delete/${idTable}`, {
     method: "DELETE",
+    headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    }
   });
   if (!response.ok) throw new Error("Erro ao excluir a mesa");
 }
+
+// Registra o pagamento da conta da mesa
+async function payTable(idTable: number) {
+  const response = await fetch(`${API_URL}/tables/payment/${idTable}`, {
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Erro ao pagar a conta");
+  }
+}
+
+// Libera a mesa (o back-end limpa o pedido)
+async function releaseTable(idTable: number) {
+  const response = await fetch(`${API_URL}/tables/finallyTables/${idTable}`, {
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Erro ao liberar a mesa");
+  }
+}
+
+type ModalAction = "pay" | "release" | null;
 
 // Usa o "state" que o back-end envia ("OCUPADO"); se não vier, olha o pedido
 function isOccupied(payload: Payload): boolean {
@@ -111,8 +141,10 @@ function TablesBar() {
   const [savingTables, setSavingTables] = useState(false);
   const [formTables, setFormTables] = useState<PayloadForm>(EMPTY_FORM);
   const [selectedTable, setSelectedTable] = useState<Payload | null>(null);
+  const [modalAction, setModalAction] = useState<ModalAction>(null);
+  // ids das mesas cuja conta foi paga com sucesso (o botão fica verde "Pago")
+  const [paidTables, setPaidTables] = useState<number[]>([]);
 
-  // Mantém o modal atualizado quando a lista de mesas é recarregada
   useEffect(() => {
     setSelectedTable((prev) =>
       prev
@@ -123,7 +155,6 @@ function TablesBar() {
     );
   }, [payloads]);
 
-  // Fecha o modal com a tecla Esc
   useEffect(() => {
     if (!selectedTable) return;
     const onKey = (e: KeyboardEvent) => {
@@ -146,7 +177,6 @@ function TablesBar() {
     }
   }
 
-  // Roda uma vez, quando a tela abre
   useEffect(() => {
     loadPayload();
   }, []);
@@ -188,6 +218,49 @@ function TablesBar() {
     } catch (err) {
       console.error(err);
       alert(err instanceof Error ? err.message : "Erro ao excluir mesa");
+    }
+  }
+
+  async function handlePay(payload: Payload) {
+    const confirmed = window.confirm(
+      `Confirmar pagamento da mesa ${payload.idTable}?\n` +
+        `Total: ${showAccount(payload)}`
+    );
+    if (!confirmed) return;
+
+    setModalAction("pay");
+    try {
+      await payTable(payload.idTable);
+      // sucesso: o botão muda para verde "Pago"
+      setPaidTables((prev) =>
+        prev.includes(payload.idTable) ? prev : [...prev, payload.idTable]
+      );
+      await loadPayload(); // recarrega; o modal continua aberto com os dados novos
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "Erro ao pagar a conta");
+    } finally {
+      setModalAction(null);
+    }
+  }
+
+  async function handleRelease(payload: Payload) {
+    const confirmed = window.confirm(
+      `Liberar a mesa ${payload.idTable}? Todos os itens dela serão apagados.`
+    );
+    if (!confirmed) return;
+
+    setModalAction("release");
+    try {
+      await releaseTable(payload.idTable);
+      setPaidTables((prev) => prev.filter((id) => id !== payload.idTable));
+      setSelectedTable(null); // fecha o modal
+      await loadPayload(); // recarrega: a mesa volta como LIVRE
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "Erro ao liberar mesa");
+    } finally {
+      setModalAction(null);
     }
   }
 
@@ -342,8 +415,12 @@ function TablesBar() {
                         Qtd: {quantity}
                       </span>
 
+                      <span className="modal-item-price-unit">
+                        Preço Unit: {formatBRL(price)}
+                      </span>
+
                       <span className="modal-item-price">
-                        Preço: {formatBRL(price)}
+                        Preço: {formatBRL(price * quantity)}
                       </span>
                     </li>
                   );
@@ -353,8 +430,39 @@ function TablesBar() {
 
             {isOccupied(selectedTable) && (
               <footer className="modal-footer">
-                <span>Total da conta:</span>
-                <strong>{showAccount(selectedTable)}</strong>
+                <div className="modal-total">
+                  <span>Total da conta:</span>
+                  <strong>{showAccount(selectedTable)}</strong>
+                </div>
+
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className={`btn btn-pay ${
+                      paidTables.includes(selectedTable.idTable) ? "btn-paid" : ""
+                    }`}
+                    disabled={
+                      modalAction !== null ||
+                      paidTables.includes(selectedTable.idTable)
+                    }
+                    onClick={() => handlePay(selectedTable)}
+                  >
+                    {modalAction === "pay"
+                      ? "Pagando..."
+                      : paidTables.includes(selectedTable.idTable)
+                      ? "✅ Pago"
+                      : "💳 Pagar"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-release"
+                    disabled={modalAction !== null}
+                    onClick={() => handleRelease(selectedTable)}
+                  >
+                    {modalAction === "release" ? "Liberando..." : "🧹 Liberar mesa"}
+                  </button>
+                </div>
               </footer>
             )}
           </div>

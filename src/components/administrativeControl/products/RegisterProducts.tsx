@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import "./RegisterProducts.css";
 import { CATEGORIES } from "../../constants/categories";
-import { API_URL } from "../tables/TablesBar";
+
 
 /* ========================================================================== */
 /*  TIPOS                                                                     */
@@ -42,6 +42,7 @@ const EMPTY_FORM: ProductForm = {
   image: "",
 };
 
+const API_URL = process.env.REACT_APP_API_URL;
 
 
 // Formata número como dinheiro: 10 -> "R$ 10,00"
@@ -66,8 +67,13 @@ async function fetchProducts(): Promise<Product[]> {
 }
 
 async function deleteProduct(id: number) {
+  const token = localStorage.getItem("token");
   const response = await fetch(`${API_URL}/product/delete/${id}`, {
     method: "DELETE",
+    headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    }
   });
   if (!response.ok) throw new Error("Erro ao excluir produto");
 }

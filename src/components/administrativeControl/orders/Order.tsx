@@ -121,7 +121,6 @@ function Order() {
       try {
         setProducts(await fetchProducts());
       } catch (err) {
-        console.error(err);
         setError("Não foi possível carregar o cardápio.");
       } finally {
         setLoading(false);
@@ -132,7 +131,7 @@ function Order() {
       try {
         setTables(await fetchTables());
       } catch (err) {
-        console.error(err);
+        setError("Não foi possível carregar as mesas.");
       }
     }
 
